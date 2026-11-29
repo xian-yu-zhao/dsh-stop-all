@@ -1,11 +1,11 @@
-# dsh-stop-all — Host plugin registration for DeepSeek Harness.
+# @xian-yu-zhao/dsh-stop-all — Host plugin registration for DeepSeek Harness.
 # One Host plugin row; per-row config lives in the patch layer and survives upgrades.
 #
 # Optional settings (defaults shown; drop any line you do not want to change):
 #
 #   - insert:
 #       - id: stop-all
-#         name: 'dsh-stop-all'
+#         name: '@xian-yu-zhao/dsh-stop-all'
 #         config:
 #           includeJobs: true        # also kill running/stopping jobs owned by tree members
 #           catalogPass: true        # second pass: enumerate the durable subagent catalog
@@ -15,5 +15,5 @@
 #           requireTeamMode: true    # only show the button in team-enabled conversations
 - insert:
     - id: stop-all
-      name: 'dsh-stop-all'
+      name: '@xian-yu-zhao/dsh-stop-all'
       config: {}

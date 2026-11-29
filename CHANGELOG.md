@@ -1,10 +1,41 @@
 # Changelog
 
-All notable changes to `dsh-stop-all` are documented here. This project follows
+All notable changes to `@xian-yu-zhao/dsh-stop-all` are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.1] — 2026-11-26
+## [0.1.2] — 2026-11-29
 
+Scoped package release. The npm package moves from the unscoped `dsh-stop-all` to
+`@xian-yu-zhao/dsh-stop-all`; the GitHub repository and the community entry do not
+change. Nothing about the button, the slot, the shortcut, the Remote contract or
+the stop pipeline changed in this release.
+
+**中文摘要：** 0.1.2 只做发布规范：包名改为作用域包 `@xian-yu-zhao/dsh-stop-all`（npm 的
+unscoped 旧包 `dsh-stop-all` 将标记 deprecated 并指向新包）；GitHub 仓库与社区列表条目不变。
+按钮、槽位、快捷键、远程契约与停止流程均未改动。
+
+### Changed
+
+- **Package name** is now `@xian-yu-zhao/dsh-stop-all` — the scoped form npm
+  recommends for user-published packages, which also namespaces the package so it
+  cannot collide with an unscoped squat. The bundle row in `cordis.patch.yml`,
+  the client module id, the Remote descriptor ids (`@xian-yu-zhao/dsh-stop-all#…`),
+  the contribution's `package` field, and the README install instructions all
+  follow it.
+- Version bumped to 0.1.2 because a new package name publishes as a new package;
+  `dsh-stop-all@0.1.1` stays on the registry and is deprecated with a pointer to
+  the scoped package.
+
+### Install
+
+```powershell
+plugin_manager install_bundle @xian-yu-zhao/dsh-stop-all
+```
+
+Scoped packages publish with `--access public` (`npm publish --access public`),
+otherwise the first publish defaults to restricted visibility.
+
+## [0.1.1] — 2026-11-26
 Patch release: 0.1.0 is confirmed working in a real dsh 44.7.0 desktop session,
 so this release only fixes the three issues below — no refactor, and the button
 style, slot, shortcut and team-mode visibility rules are untouched.

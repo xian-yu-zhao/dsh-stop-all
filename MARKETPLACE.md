@@ -12,7 +12,7 @@ which serves <https://awesome-dsh-plugin.com/> and storefronts such as dsh-marke
 | `cordis.patch.yml` present on the default branch | ✅ |
 | Real code, not a placeholder | ✅ `lib/`, `client.js`, tests |
 | GitHub topic `dsh-plugin` | ✅ (plus `dsh`, `deepseek-harness`, `cordis`, `subagent`, `stop`) |
-| Published on npm | ✅ `dsh-stop-all@0.1.1`, `dist-tags.latest = 0.1.1` |
+| Published on npm | ✅ `@xian-yu-zhao/dsh-stop-all@0.1.2` (scoped); unscoped `dsh-stop-all` deprecated and pointed here |
 | Registry entry file | ✅ `data/plugins/xian-yu-zhao__dsh-stop-all.yml` on the fork branch `add-dsh-stop-all` |
 | Storefront icon | ✅ `assets/icon-180.png` (180×180 PNG rasterized from `icon.svg`) |
 | Pull request to the registry | ✅ opened: [#19212](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/19212) |
@@ -53,7 +53,7 @@ Notes on the fields:
 - `icon:` points at `assets/icon-180.png`, a 180×180 PNG rasterized from
   `icon.svg` — the registry only accepts a GitHub-hosted **raster** image, not a
   vector, so the storefront tile keeps the button's look.
-- No `tarball:` — the plugin installs from npm, which the registry maps
+- The registry resolves the npm package from this repository's `package.json` (`@xian-yu-zhao/dsh-stop-all`) via `scripts/probe-npm.mjs`, so the scoped rename needs no entry change. No `tarball:` — the plugin installs from npm, which the registry maps
   automatically (`npm:` in an entry is rejected).
 
 ## Opening the PR

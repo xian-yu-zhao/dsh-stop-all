@@ -4,7 +4,7 @@ One click stops the whole conversation tree in DeepSeek Harness — the main tur
 
 *中文定位：把「原生停止」从主对话扩展到整棵对话树；只停工作，不动排队输入与定时任务。*
 
-Package `dsh-stop-all` · v0.1.1 · MIT · author xian-yu-zhao · built for DSH 44.7.0 (internal packages 0.2.2-rc.5)
+Package `@xian-yu-zhao/dsh-stop-all` · v0.1.2 · MIT · author xian-yu-zhao · built for DSH 44.7.0 (internal packages 0.2.2-rc.5)
 
 ## Why
 
@@ -17,7 +17,7 @@ The native stop button stops the current turn of one conversation. Once the main
 | Source | Status | How |
 |---|---|---|
 | Local checkout (`link:`) | Recommended | Register the link dependency and add the bundle name (below) |
-| npm registry | Not published | Install from the local directory instead |
+| npm registry (scoped) | Published | `plugin_manager install_bundle @xian-yu-zhao/dsh-stop-all` — scoped packages need `--access public` when publishing |
 
 Two registrations are required, both in the desktop profile manifest; the `insert` row comes only from this package's own `cordis.patch.yml`.
 
@@ -26,11 +26,11 @@ In `~/.dsh/profiles/desktop/package.json`:
 ```json
 {
   "dependencies": {
-    "dsh-stop-all": "link:D:/dsh-stop-all"
+    "@xian-yu-zhao/dsh-stop-all": "link:D:/dsh-stop-all"
   },
   "dsh": {
     "profile": {
-      "bundles": ["...existing entries...", "dsh-stop-all"]
+      "bundles": ["...existing entries...", "@xian-yu-zhao/dsh-stop-all"]
     }
   }
 }

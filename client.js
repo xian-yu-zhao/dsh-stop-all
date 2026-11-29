@@ -1,5 +1,5 @@
 /**
- * dsh-stop-all — browser half.
+ * @xian-yu-zhao/dsh-stop-all — browser half.
  *
  * One compact icon button in the composer tool row (`conversation.input.right`,
  * the same group as the native stop button) that stops the whole conversation
@@ -19,7 +19,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-stop-all',
+  id: '@xian-yu-zhao/dsh-stop-all',
   factory(require) {
     const React = require('react')
     const { useState, useEffect, useRef, useMemo, useCallback } = React
@@ -84,11 +84,11 @@ window.__ModuleLoader__.load({
     function stopAllContribution(z) {
       const codec = () => ({
         mode: 'strict',
-        typeSymbol: 'dsh-stop-all#StopAllRequest',
+        typeSymbol: '@xian-yu-zhao/dsh-stop-all#StopAllRequest',
         create: () => z.object({ sessionId: z.string() }),
       })
       const method = (name) => ({
-        id: `dsh-stop-all#stopAll/${name}`,
+        id: `@xian-yu-zhao/dsh-stop-all#stopAll/${name}`,
         service: 'stopAll',
         namespace: 'stopAll',
         method: name,
@@ -104,7 +104,7 @@ window.__ModuleLoader__.load({
         cancellation: { parameter: 'signal' },
         result: { mode: 'src-json' },
       })
-      return { package: 'dsh-stop-all', descriptors: [method('status'), method('stop')] }
+      return { package: '@xian-yu-zhao/dsh-stop-all', descriptors: [method('status'), method('stop')] }
     }
 
     /* --------------------------------------------------------------- *
@@ -1003,7 +1003,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      name: 'dsh-stop-all',
+      name: '@xian-yu-zhao/dsh-stop-all',
       inject: ['slots', 'locale', 'remote'],
       async apply(ctx) {
         const disposers = []
