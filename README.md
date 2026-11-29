@@ -38,6 +38,7 @@ In `~/.dsh/profiles/desktop/package.json`:
 
 - Do **not** add a `stop-all` row to the profile's `cordis.patch.yml`. The row already lives in this package's `cordis.patch.yml`, and a duplicate id is rejected by the loader: `entry <id> already exists in the target tree`.
 - The profile reads both changes on its next load.
+- npm: the unscoped `dsh-stop-all` (last `0.1.1`) is deprecated with `renamed to @xian-yu-zhao/dsh-stop-all — install that instead`; install the scoped name. The community listing resolves it from this repository's `package.json`, so following the entry above is enough.
 
 **中文说明：** 登记分两处、缺一不可：`dependencies` 里加 link 依赖、`dsh.profile.bundles` 里追加包名；insert 行只在本包自带的 `cordis.patch.yml`，不要再往 profile 的 patch 里加。
 

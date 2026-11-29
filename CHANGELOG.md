@@ -10,8 +10,8 @@ Scoped package release. The npm package moves from the unscoped `dsh-stop-all` t
 change. Nothing about the button, the slot, the shortcut, the Remote contract or
 the stop pipeline changed in this release.
 
-**中文摘要：** 0.1.2 只做发布规范：包名改为作用域包 `@xian-yu-zhao/dsh-stop-all`（npm 的
-unscoped 旧包 `dsh-stop-all` 将标记 deprecated 并指向新包）；GitHub 仓库与社区列表条目不变。
+**中文摘要：** 0.1.2 只做发布规范：包名改为作用域包 `@xian-yu-zhao/dsh-stop-all`（已发布；
+npm 的 unscoped 旧包 `dsh-stop-all` 已标记 deprecated 并指向新包）；GitHub 仓库与社区列表条目不变。
 按钮、槽位、快捷键、远程契约与停止流程均未改动。
 
 ### Changed
@@ -23,8 +23,9 @@ unscoped 旧包 `dsh-stop-all` 将标记 deprecated 并指向新包）；GitHub 
   the contribution's `package` field, and the README install instructions all
   follow it.
 - Version bumped to 0.1.2 because a new package name publishes as a new package;
-  `dsh-stop-all@0.1.1` stays on the registry and is deprecated with a pointer to
-  the scoped package.
+  `dsh-stop-all@0.1.1` stays on the registry and has been deprecated with
+  `renamed to @xian-yu-zhao/dsh-stop-all — install that instead`, so the old name
+  still resolves but points users at the scoped one.
 
 ### Install
 
