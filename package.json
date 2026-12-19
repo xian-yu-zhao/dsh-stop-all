@@ -2,7 +2,7 @@
   "name": "@xian-yu-zhao/dsh-stop-all",
   "version": "0.1.2",
   "type": "module",
-  "description": "Stop-all for DeepSeek Harness: one button that stops the whole conversation tree — the main turn, every running subagent at any depth, and the background jobs tree members own — with exactly the native stop semantics (queued input kept, scheduled tasks untouched, resident subagents not disposed).",
+  "description": "一键停掉整棵对话树：主对话、任意深度的所有运行中子代理、以及树成员名下的后台任务，语义与原生停止完全一致（保留排队输入、不动定时任务、不 dispose 常驻子代理）。Stop-all for DeepSeek Harness: one button that stops the whole conversation tree with exactly the native stop semantics.",
   "author": "xian-yu-zhao",
   "license": "MIT",
   "homepage": "https://github.com/xian-yu-zhao/dsh-stop-all#readme",
@@ -38,7 +38,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "cordis.patch.yml",
-    "package.json"
+    "package.json",
+    "README.en.md"
   ],
   "scripts": {
     "check": "node --check lib/index.js && node --check lib/logic.js && node --check client.js",
