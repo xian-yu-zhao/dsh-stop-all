@@ -16,8 +16,8 @@ which serves <https://awesome-dsh-plugin.com/> and storefronts such as dsh-marke
 | GitHub release | ✅ [v0.2.0](https://github.com/xian-yu-zhao/dsh-stop-all/releases/tag/v0.2.0) with attached [prebuilt tarball](https://github.com/xian-yu-zhao/dsh-stop-all/releases/download/v0.2.0/xian-yu-zhao-dsh-stop-all-0.2.0.tgz) (85,340 bytes, SHA-256 `c5c1cb22ab9c7dd2afbf9a73ceaadbf3d814de3179f2757f40dedda438ca9744`, identical to the npm tarball) |
 | Registry entry file | ✅ `data/plugins/xian-yu-zhao__dsh-stop-all.yml` on upstream `main`, listed via merged [#19212](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/19212) |
 | Storefront icon | ✅ `assets/icon-180.png` (180×180 PNG rasterized from `icon.svg`) |
-| Registry update for 0.2.0 | ⏳ [#26058](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26058) open: updates `description.en` and `description.zh` only (one file, `+2/-2`, branch `update-stop-all-0.2.0`) |
-| Verdict | ✅ #19212 both checks green. ⏳ #26058 check in progress |
+| Registry update for 0.2.0 | ✅ [#26058](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26058) open: updates `description.en` and `description.zh` only (one file, `+2/-2`, branch `update-stop-all-0.2.0`) |
+| Verdict | ✅ #19212 both checks green. ✅ #26058 `check` run success (all steps green, including stale-fork guard, READMEs match data, awesome-lint and build), `mergeable: true`, `mergeable_state: clean`; awaiting maintainer review/merge |
 
 ## History
 
@@ -26,7 +26,7 @@ which serves <https://awesome-dsh-plugin.com/> and storefronts such as dsh-marke
 
 ## What is left
 
-Wait for CI and maintainer review on [#26058](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26058). The description is the only changed content.
+Nothing on our side. [#26058](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26058) is open, mergeable and green; it awaits maintainer review/merge. The description is the only changed content.
 
 ## The entry (on the update branch)
 
