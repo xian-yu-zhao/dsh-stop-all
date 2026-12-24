@@ -1,8 +1,8 @@
 {
   "name": "@xian-yu-zhao/dsh-stop-all",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
-  "description": "一键停掉整棵对话树：主对话、任意深度的所有运行中子代理、以及树成员名下的后台任务，语义与原生停止完全一致（保留排队输入、不动定时任务、不 dispose 常驻子代理）。Stop-all for DeepSeek Harness: one button that stops the whole conversation tree with exactly the native stop semantics.",
+  "description": "一键停止整棵 DSH 对话树，或只停子代理、后台任务、当前分支。保留排队输入和定时任务。Stop a DeepSeek Harness conversation tree, its agents, jobs or the current branch.",
   "author": "xian-yu-zhao",
   "license": "MIT",
   "homepage": "https://github.com/xian-yu-zhao/dsh-stop-all#readme",
@@ -39,11 +39,14 @@
     "LICENSE",
     "cordis.patch.yml",
     "package.json",
-    "README.en.md"
+    "README.en.md",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "CONTRIBUTING.md"
   ],
   "scripts": {
     "check": "node --check lib/index.js && node --check lib/logic.js && node --check client.js",
-    "test": "node test/smoke.mjs && node test/integration.mjs",
+    "test": "node test/smoke.mjs && node test/integration.mjs && node test/regression.mjs && node test/client.mjs",
     "verify": "npm run check && npm test"
   },
   "engines": {

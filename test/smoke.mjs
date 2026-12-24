@@ -293,6 +293,8 @@ await test('sameTurn: only the same concrete open turn matches', () => {
 await test('normalizeConfig: no argument yields the documented defaults, frozen', () => {
   const config = normalizeConfig()
   assert.deepEqual({ ...config }, { ...DEFAULT_CONFIG })
+  assert.equal(config.displayMode, 'smart')
+  assert.equal(config.includeJobs, true)
   assert.equal(Object.isFrozen(config), true)
 })
 
@@ -304,6 +306,7 @@ await test('normalizeConfig: wrong scalar types fall back to defaults instead of
     settleTimeoutMs: -1,
     killReason: '   ',
     requireTeamMode: 'true',
+    displayMode: 'sometimes',
   })
   assert.deepEqual({ ...config }, { ...DEFAULT_CONFIG })
 })
@@ -321,11 +324,34 @@ await test('normalizeConfig: valid overrides are kept; killReason is trimmed; 0 
   assert.equal(config.killReason, 'stop-all-test')
   assert.equal(config.catalogPass, true)
   assert.equal(config.requireTeamMode, true)
+  assert.equal(config.displayMode, 'smart')
 })
 
 await test('normalizeConfig: non-finite timeout falls back, Infinity included', () => {
   assert.equal(normalizeConfig({ settleTimeoutMs: Number.NaN }).settleTimeoutMs, DEFAULT_CONFIG.settleTimeoutMs)
   assert.equal(normalizeConfig({ settleTimeoutMs: Number.POSITIVE_INFINITY }).settleTimeoutMs, DEFAULT_CONFIG.settleTimeoutMs)
+})
+
+await test('normalizeConfig: every valid displayMode is kept', () => {
+  assert.equal(normalizeConfig({ displayMode: 'smart' }).displayMode, 'smart')
+  assert.equal(normalizeConfig({ displayMode: 'team' }).displayMode, 'team')
+  assert.equal(normalizeConfig({ displayMode: 'always' }).displayMode, 'always')
+})
+
+await test('normalizeConfig: displayMode wins over legacy requireTeamMode', () => {
+  assert.equal(normalizeConfig({ displayMode: 'always', requireTeamMode: true }).displayMode, 'always')
+  assert.equal(normalizeConfig({ displayMode: 'team', requireTeamMode: false }).displayMode, 'team')
+})
+
+await test('normalizeConfig: explicit legacy requireTeamMode maps true→team, false→smart', () => {
+  assert.equal(normalizeConfig({ requireTeamMode: true }).displayMode, 'team')
+  assert.equal(normalizeConfig({ requireTeamMode: false }).displayMode, 'smart')
+})
+
+await test('normalizeConfig: an invalid displayMode falls back to the legacy rule, then smart', () => {
+  assert.equal(normalizeConfig({ displayMode: 'sometimes' }).displayMode, 'smart')
+  assert.equal(normalizeConfig({ displayMode: 42, requireTeamMode: true }).displayMode, 'team')
+  assert.equal(normalizeConfig({ displayMode: 'sometimes', requireTeamMode: false }).displayMode, 'smart')
 })
 
 // ---------------------------------------------------------------------------

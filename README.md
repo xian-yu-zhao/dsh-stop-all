@@ -1,159 +1,132 @@
 # @xian-yu-zhao/dsh-stop-all
 
-**一键停掉整棵对话树。** 主对话、它派出去的所有子代理（不管嵌套多深）、以及这些成员名下的后台任务，全部停掉，语义跟原生停止按钮完全一致。
+**左键停整树，右键选范围。** 一键停掉主对话、任意深度的运行中子代理和成员名下的后台任务；也能只停子代理、只停任务，或只收当前分支。根轮保持原生停止语义，排队输入照常留下。
 
-装好之后，原生停止按钮旁边多一个按钮，上面带数字角标——那个数字是「除了根之外还有几个在跑」。
+装好后，输入区右侧工具栏（`conversation.input.right`，原生停止同组）多一个按钮：角标是在跑的子代理与后台任务数，左键停整树，右键先预览再选范围。
 
-- 包名 `@xian-yu-zhao/dsh-stop-all` · 版本 `0.1.2` · MIT · 作者 xian-yu-zhao
-- 适配 DSH 44.11.5（内部包 `0.3.0-rc.2`）
+- 包名 `@xian-yu-zhao/dsh-stop-all` · Version: `0.2.0` · MIT · 作者 xian-yu-zhao
+- 当前开发环境：DSH 0.3.0-rc.5 桌面端；**0.2.0 尚未实机验证**
 
 *[English README](https://github.com/xian-yu-zhao/dsh-stop-all/blob/main/README.en.md)*
 
+| 工具 | 能做到 | 做不到 |
+|---|---|---|
+| 原生停止按钮 | 停当前会话的当前一轮 | 停其它子代理或成员任务；分范围停 |
+| dsh-stop-all | 整树 / 只子代理 / 只任务 / 当前分支；先预览，失败可重试 | 回滚已经发生的工具副作用；删除定时任务或清空排队输入 |
+
 ## 为什么需要它
 
-原生停止按钮只停当前会话的当前一轮。可一旦主对话派出过活，停掉它之后子代理还在写，后台任务还在跑，而且没有一个开关能表达「把这棵树整体停掉」。
+原生停止只管当前会话的当前一轮。主对话派过活之后，停掉它，子代理还在写，后台任务还在跑；有时候你只想拦住子代理，或者只收当前这一支，而不是把整棵树一起停掉，也没有一个开关能表达这些意图。
 
-`dsh-stop-all` 补的就是这个开关。它先从宿主权威的实时代理注册表解析出整棵树（不是从浏览器恰好加载到的那份列表），然后分别下发三种指令：根用原生按钮那套原语，子代理用子代理运行时的用户中断，后台任务用 job kill。
-
-一句话：**只是把原生的「停止」从一层扩展到一整棵树，别的什么都没改。**
+`dsh-stop-all` 先从宿主实时的代理注册表解析整棵树，再按你选的范围算清目标：根轮用原生取消，子代理用子代理运行时的用户中断，后台任务用 `job kill`。它只是把“停止”从一层扩展到整棵树，并把范围、预览、反馈和重试补成一套完整操作，别的什么都没改。
 
 ## 安装
 
-需要登记两处，缺一不可。两处都在桌面 profile 的 manifest 里；`insert` 那行只来自本包自带的 `cordis.patch.yml`。
+在 DSH 里让插件管理器安装并启用即可，**不需要手改 profile**——依赖与 bundle 登记由管理器写入。
 
-在 `~/.dsh/profiles/desktop/package.json` 里：
+| 来源 | 怎么装 |
+|---|---|
+| npm（主渠道） | `plugin_manager install_bundle @xian-yu-zhao/dsh-stop-all` |
+| 本地 checkout（开发） | `plugin_manager install_bundle link:D:\dsh-stop-all` |
 
-```json
-{
-  "dependencies": {
-    "@xian-yu-zhao/dsh-stop-all": "link:D:/dsh-stop-all"
-  },
-  "dsh": {
-    "profile": {
-      "bundles": ["...原有条目...", "@xian-yu-zhao/dsh-stop-all"]
-    }
-  }
-}
-```
+装好启用后，输入区工具栏出现带数字的停止按钮；右键它就能看到四个范围与目标预览。桌面端验收步骤见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-| 来源 | 状态 | 怎么装 |
-|---|---|---|
-| 本地目录（`link:`） | 推荐 | 登记 link 依赖 + 追加 bundle 名（见上） |
-| npm（作用域包） | 已发布 | `plugin_manager install_bundle @xian-yu-zhao/dsh-stop-all`；发布时作用域包需要 `--access public` |
-
-几个坑：
-
-- **不要**往 profile 的 `cordis.patch.yml` 里加 `stop-all` 行。那一行已经在本包的 `cordis.patch.yml` 里了，重复的 id 会被加载器直接拒掉：`entry <id> already exists in the target tree`。
-- 两处改完，profile 下次加载就生效。
-- npm 上不带作用域的 `dsh-stop-all`（最后是 `0.1.1`）已弃用，弃用说明写着 `renamed to @xian-yu-zhao/dsh-stop-all — install that instead`，装带作用域的那个。社区列表是从本仓库的 `package.json` 解析出来的，照上面写就够。
+**迁移：** 旧的无作用域 `dsh-stop-all`（最后 `0.1.1`）已弃用，改用作用域包。0.1.x 的旧说明曾要求手工登记 profile；现在不必了。若你当年往 profile 的 `cordis.patch.yml` 手工加过 `stop-all` 行，升级时删掉那一行——本包自带的 patch 已有同 id 行，重复会被加载器拒绝。
 
 ## 环境要求
 
-- DSH 44.11.5 桌面 profile（内部包 `0.3.0-rc.2`）。Host 半是一个 Cordis feature plugin（`name = 'stop-all'`，`inject = ['agents']`）。
-- `subagents`、`jobs`、`agentTeams` 都是可选 Host 服务，用 `ctx.get()` 读；缺哪个就降级对应能力，不会整体报错。
-- Host 半不 import 任何 `@deepseek-ai/*` 包（profile 本来也不把那些暴露给插件运行时）。浏览器半只用种子模块：`react`、`zod`、`@deepseek-ai/dsh-client-ui-primitives`。
-- 只声明了 `engines.node`。**不要加 `engines.dsh`**：DSH 的版本闸门拿它跟自己的包版本（`0.3.0-rc.2`）比，写成 `>=44.11.5` 这种范围会让 profile 直接拒绝加载。
-- **按 DSH 44.11.5 的契约手工适配。** Remote 契约是手写的，dsh 一升级就可能悄悄变掉，按钮变成死键。所以启动时 Host 半会拿自己的 `typertRemote` 绑定和原型方法标记，跟一个内置 Remote 服务（`agentTeams`）对比，形状不一致就打日志：`stop-all: 当前 dsh 版本的远程服务契约与插件预期不一致，按钮可能无法工作`。升级 dsh 后看到这条警告，先把契约重新核对一遍（Remote 方法标记的键名、标记的 `version`/`methods` 形状、`typertRemote` 的字段）再依赖这个按钮。
+- 当前开发环境是 DSH 0.3.0-rc.5 桌面端；0.2.0 尚未实机验证。0.1.x 的实机基线是 DSH 44.7.0，不能当成 0.2.0 的兼容结论。
+- Host 半是 Cordis feature plugin（`name = 'stop-all'`，`inject = ['agents']`）；`subagents`、`jobs`、`agentTeams` 都是可选服务，用 `ctx.get()` 读，缺哪个就降级对应能力，不会整体报错。
+- Host 半不 import 任何 `@deepseek-ai/*` 包；浏览器半只用种子模块 `react`、`zod`、`@deepseek-ai/dsh-client-ui-primitives`。只声明了 `engines.node >= 20`，**不要加 `engines.dsh`**（它比较的是 DSH 包版本，写旧产品号会让 profile 拒绝加载）。
+- Remote 契约是手写的：`typertRemote` 和原型方法标记由 Host 自己写。启动时拿内置 `agentTeams` 做形状自检，失配只打警告（`stop-all: 当前 dsh 版本的远程服务契约与插件预期不一致，按钮可能无法工作`），形状一致也不代表已实机验证；升级 dsh 后先复核契约再依赖按钮。
 
 ## 它到底好在哪
 
 | 能力 | 实际给了你什么 |
 |---|---|
-| 一次动作，整棵树 | 根的一轮 + 任意深度的所有运行中子代理 + 树成员的后台任务，同一个同步 tick 内全部发出请求 |
-| 原生停止语义 | 根拿到的是原封不动的 `cancel({kind:'user'}, {keepInbox:true})`；排队输入跟按原生按钮一样能接着跑 |
-| 不多销毁任何东西 | 不清队列、不删定时任务、不 dispose 子代理、不释放槽位、不封树、不归档 |
-| 如实报告任务终止 | 任务用 `stop-all` 作为原因终止，而不是归档路径那句「会话已归档」 |
-| 覆盖面核验 | 一轮尽力而为的目录扫描 + 一次只读活动查询，把漏掉的重新下发，有缺口就警告 |
-| 幂等的远程 API | `requestId` 重放直接返回缓存结果，网络重试是安全的 |
-| 纯增量 | 不改任何内置包、不改别的插件；禁用或卸载即完全回滚 |
+| 一次动作，任选范围 | 左键或快捷键停整树；右键先看计数和成员预览，再选 `tree` / `agents` / `jobs` / `branch` |
+| 原生停止语义 | 根原样调用 `cancel({ kind: 'user' }, { keepInbox: true })`；任务用 `stop-all` 原因终止，不是归档路径那句“会话已归档” |
+| 共享锁与统一反馈 | 按钮、菜单、快捷键共用同一个按会话的状态仓库：进行中不重入；成功 ✓、部分失败 `!`、未能确认 `?` 都写在按钮上 |
+| 可核对，也可重试 | 失败项和核验说明不藏；重试保持同范围，Host 只重发原计划里仍同轮/同 owner 的目标；过期、跨会话、跨范围引用直接拒绝，不会偷偷变成一次新的整树停止 |
+| 硬约束与并发 | `includeJobs: false` 永不 kill；同 `requestId` 并发共享一次执行；活动查询最多 4 并发、每次 2 秒超时并降级 |
+| 不多销毁 | 不清空排队输入、不删定时任务、不 dispose 子代理、不释放槽位、不封树、不归档 |
+| 覆盖面与恢复 | 尽力而为的目录兜底 + 只读活动核验，补发漏网目标并标出缺口；纯增量，禁用或卸载即还原原生停止和双击 Esc |
 
 ## 什么时候用
 
-- 根还在想，两个子代理还在写 —— 一键三个一起停；排队在后面的消息照常继续。
-- 原生停止已经把根停掉了，子代理还在跑 —— 角标显示剩余数量，一键收尾。
-- 某个树成员留着长跑的后台任务 —— 用 `stop-all` 原因杀掉；别的会话的任务一个不碰。
-- 你正站在某个子代理的页面上，想整棵树都停 —— 同一个按钮，tooltip 会说明它停的是整棵树。
-- 定时任务和排队输入必须活着 —— 它们确实活着，停的只有轮次和任务。
+- 主对话还在想，几个子代理还在写 —— 左键或快捷键，整棵树一次停干净；排队消息照旧继续。
+- 只想拦住失控的子代理，让主对话继续想 —— 右键 → **仅子代理**。
+- 子代理的长跑任务占着资源，轮次可以留着 —— 右键 → **仅后台任务**。
+- 你正站在某个子代理页，只想收这一支 —— 右键 → **当前分支**（当前及其后代及其任务）；要收整棵树仍用左键或选整棵树。
+- 一个目标没停掉，或核验不全 —— 按钮显示 `!` / `?`，左键按原范围重试，或右键换一个范围。
 
-按钮出现这件事本身就说明：原生停止已经不够用了。
+## 入口与范围
 
-## 入口与命令
+没有面向模型的工具，也没有斜杠命令：**停不停由人决定**。
 
-没有面向模型的工具，也没有斜杠命令：**停不停是人的决定**。
-
-实际入口只有两个：
-
-1. `conversation.input.right` 上的工具栏按钮（跟原生停止同一组，图标 + 数量角标，600 ms 点击锁，不弹确认框，tooltip 挂到 `document.body`）。
-2. 一个可选的快捷键命令。
-
-| 命令 | 说明 |
+| 操作 | 行为 |
 |---|---|
-| `stop-all` | 注册时**不带默认键位**，自己去快捷键设置里绑。注册失败只打日志，绝不阻塞按钮。 |
+| 左键 | 常态停整棵树；按钮处于“未完全停止/未能确认”时，改为按上次范围重试 |
+| 右键 / `Shift+F10` / `ContextMenu` 键 | 打开范围菜单，预览计数与成员后选择范围；选择即执行，没有二次确认框 |
+| 快捷键 `stop-all` | 可选，**无默认键位**，自行到快捷键设置里绑；始终停整棵树，与按钮共用锁和反馈，按钮隐藏时也能触发；注册失败只打日志 |
 
-远程命名空间 `stopAll`（浏览器侧是 `ctx.remote.stopAll`）：
+范围菜单只在 Host 返回 `scopes: true` 时出现（防止旧 Host 把非整树范围误当整树执行）。每项显示目标数和预览（最多列 5 个标签，其余 `+N`）；无目标的范围禁用，`includeJobs: false` 时“仅后台任务”标为“后台任务已关闭”。键盘 `↑`/`↓`/`Home`/`End` 移动、`Enter` 确认、`Esc` 取消；点击菜单外、窗口失焦或缩放也会关闭。
 
-| 方法 | 返回 |
+| scope | 会停什么 | 不会停什么 |
+|---|---|---|
+| `tree`（默认） | 根当前轮 + 所有运行中子代理（任意深度）+ 根与这些成员名下的运行中/正在停止的任务 | 范围外的树、无主任务、定时任务、排队输入 |
+| `agents` | 只停运行中子代理，含目录可见的外部后端子代理 | 根轮；所有任务 |
+| `jobs` | 只停树成员名下的运行中/正在停止任务 | 根与子代理 |
+| `branch` | 当前页面会话及其所有后代 + 这些会话名下的任务；从根页面发起时等同 `tree` | 祖先、兄弟分支及它们的任务 |
+
+- `scope` 省略或传 `null` 等同 `tree`；传其它值会在发出任何取消前被 `gateway/bad-request` 拒绝。
+- **`includeJobs: false` 是硬闸**：所有范围、自动重发、显式重试与核验补发都不会 kill。`jobs` 范围此时返回成功空计划，按钮禁用任务项。
+- 只有实际在跑的目标进计划；空闲的根单独在跑时 `active` 仍为 false，因为原生停止就够用。
+
+## Remote API
+
+命名空间 `stopAll`（浏览器侧 `ctx.remote.stopAll`），完整字段、错误细节、状态机见 [深度说明](docs/DETAIL.zh.md)（[English](docs/DETAIL.md)）。
+
+| 方法 | 返回 / 说明 |
 |---|---|
-| `status({ sessionId })` | 只读：`{ sessionId, rootId, isRootPage, root, descendants, jobs, active, teamMode, visible, partialTree, config }`（`config` 里带 `settleTimeoutMs` 和 `autoReissue`，给浏览器的观察循环用） |
-| `stop({ sessionId, requestId, retryOf? })` | `{ ok, rootId, requested, failed, killedJobs, partialTree, coverageGaps, reissued, degraded }`；部分失败是正常返回值，不抛异常。`reissued` 列的是只读核验发现还没停、于是重新下发的目标（正常现象——中断是发出即返回）；只有宿主也没法补发的缺口才留在 `coverageGaps`。 |
+| `status({ sessionId })` | 只读：`{ sessionId, rootId, isRootPage, parents, root, descendants, jobs, active, teamMode, scopes: true, visible, partialTree, config }`。`parents[]` 每项 `{ id, parentId }`，含所有活成员（空闲的也在，不含根），供分支预览回溯；`descendants[]` 每项 `{ id, label, turn, parentId }`；`jobs[]` 每项 `{ id, owner, label, status }`；`config` 带 `settleTimeoutMs`、`autoReissue`、`includeJobs`、`displayMode` |
+| `stop({ sessionId, requestId, scope?, retryOf? })` | 返回 `{ ok, rootId, requested, failed, plan, killedJobs, partialTree, coverageGaps, reissued, degraded }`；`ok` 只表示没有显式失败，`coverageGaps`/`degraded` 可以同时非空，界面仍会继续核验 |
 
-`requestId` 在内存里缓存 200 条、60 秒。同一个 id 重放返回缓存结果；`retryOf` 只对「轮次 id 没变」的已规划目标重新下发。错误码：`stop-all/not-found`、`gateway/bad-request`（`requestId` 为空或不合法，或同一个 id 配了不同的 `sessionId`）、`gateway/cancelled`。宿主缺某个能力时跳过那一类，并在 `degraded` 里点名。
+`plan` 只列本次真正下发成功的计划行：`turn` / `subagent` 为 `{ id, kind, turn }`（轮次可能为 `null`），`job` 为 `{ id, kind, owner }`；重试的 `plan` 只含这次重发的行。
 
-`stop` 不受团队模式限制——只要请求到达宿主、树上还有活动，就执行。
+`requestId` 格式为 `^[A-Za-z0-9][A-Za-z0-9_-]{7,80}$`；同一 id 并发到达共享同一个 Promise 和一次执行，完成后结果缓存 200 条 / 60 秒，同身份重放直接返回缓存。同一 id 换会话或换 scope 都是 `gateway/bad-request`。`retryOf` 必须指向缓存中同会话、同 scope 且带 `plan` 的原请求；过期/不存在/仍在进行中/格式非法/跨会话/跨范围/无计划都拒绝为 `gateway/bad-request`，**绝不回退成新的整树停止**。Host 缓存里供重试的计划除公开成功计划外，还保留首次派发失败但已确定身份的目标（`turn`/`subagent` 带整数轮次，`job` 带 owner），因此首次没打出去的目标也能按原范围重试；公开结果里的 `plan` 仍只列成功下发的行。有效的重试只处理原计划行：轮次/子代理必须仍是同轮且仍在跑，任务必须同 id、同 owner 且仍为 `running`/`stopping`；失效的行静默跳过，新轮、新任务不碰，也不再跑目录或活动核验。错误码：`stop-all/not-found`、`gateway/bad-request`、`gateway/cancelled`。
 
 ## 边界与限制
 
-| 会做 | 刻意不做 |
-|---|---|
-| 用 `cancel({kind:'user'}, {keepInbox:true})` 停根的一轮 | 丢弃排队输入 |
-| 中断所有运行中的子代理，任意深度 | dispose 子代理或释放它们的槽位 |
-| 杀掉树成员拥有的运行中 / 正在停止的任务 | 碰不属于任何人的任务、别的树、或操作系统进程 |
-| 每个被停成员恰好留一条 `turn/end → aborted/user` | 写任何插件私有的会话事件 |
-| 定时任务、排队输入、常驻子代理、team-janitor 状态全部不动 | 删定时任务、归档会话、封树、派发 `workspace/session-stop`、调 `drainDescendants` |
-
-几条必须提前知道的：
-
-- **不可逆。** 中断没法撤销。已经产生的工具副作用（写过的文件、跑过的命令）不会回滚——跟原生停止一样。
-- **团队模式闸门（已知取舍）：** 默认 `requireTeamMode: true` 时，只有树的团队模式开着（`agentTeams.isEnabled(root)`，按根会话存，默认关）按钮才渲染。团队模式关着的时候**完全不渲染，连占位都没有**，原生停止跟装之前一模一样。但普通 `subagent` 调用并不需要团队模式，于是有两种情况按钮会藏起来、子代理却在跑：(a) 从没开过团队模式但派过子代理；(b) 跑到一半把团队模式关了。这时原生停止只停主对话。这是按需求有意设计的，不是缺陷；把 `requireTeamMode` 设成 `false` 就能放宽，不用改代码。
-- **第二个条件：** 树上除了根还得有别的活动（一个在跑的子代理，或一个运行中 / 正在停止的任务）。只有根在单独跑的时候不出按钮——原生停止够用。
-- 已归档 / 已移除的会话不出按钮，树外的会话也不出。
-- **停止之后主对话可能自己又开口——这是 DSH 的行为，不是本插件。** 被停的子代理结算时，子代理运行时会往父会话的收件箱投一条 `subagent-settled` 通知（`role: "user"`、`source.kind: "subagent-settled"`、`form: "notice"`、`stopReason: "aborted"`）。如果父会话此刻空闲，这条非空收件箱就会在父会话里起一轮新的，看起来像主对话自己恢复了。一次真实点击的日志证据：`turn/end turn=7 completed` → `agent/inbox/spliced {target: "next-turn", source.kind: "subagent-settled"}` → `turn/start turn=8`。插件只做取消、中断、终止，不发消息，也没有拦截运行时通知的通道，所以这次唤醒不是插件造成的（也没法从插件里压掉）。它也不违反「空队列不自启」的规则：收件箱确实非空。看转录时记住这点——多出来的那一轮，是运行时在报告「被停的子代理已结算」。
+- **中断不可逆**：已经发生的工具副作用（写文件、跑命令）不会回滚；与原生停止一致。
+- **显示模式**：默认 `displayMode: 'smart'`，有子代理或任务活动就显示，不再要求团队模式；`team` 是 0.1.x 的旧默认（还要求根会话团队模式开着）；`always` 始终显示，无子代理/任务活动（`active === false`，包括根单独在跑）时灰显禁用。`smart`/`team` 下根单独在跑不显示按钮；已归档/已移除或树外会话不出按钮。`stop` 本身从不看团队模式。显式 `requireTeamMode: true/false` 仅在没给有效 `displayMode` 时兼容为 `team`/`smart`，同时写了以 `displayMode` 为准。
+- **`ok` 不等于全停干净**：活动查询有 4 并发上限、每次 2 秒硬超时；只要有一个查询超时就记 `activity-timeout`，只要尝试的查询没有全部核验成功（`verified < attempted`）就再记 `coverage-unverified`；目录失败记 `catalog-unverified`，缺服务记 `*-unavailable`，根解析降级记 `partialTree`。界面把核验缺口、降级或轮次无法比较的目标显示为“未能确认已停止 / 未完全停止”，保留重试，不谎报成功；`failed` 或同轮/同 owner 仍在跑则是 `!` 部分失败。重试只认原计划；自动重发最多 2 次，手动重试保持同范围。
+- **根可能在停止后又开口，这是 DSH 运行时行为**：被停的子代理结算时，运行时会向父会话投递 `subagent-settled` 收件箱通知；若父会话空闲，这条非空消息会起新一轮（实测日志 `turn/end` → `agent/inbox/spliced {source.kind:"subagent-settled"}` → `turn/start`）。插件只取消/中断/终止，不投消息也没有拦截通道；它不违反“空队列不自启”，因为收件箱确实非空。详见深度说明。
+- 这个按钮只停当前可见范围：父会话已消失、`subagents` 缺失、目录或活动服务不可达时可能不完整，`partialTree`/`degraded` 会如实标出，不会假装完整。
 
 ## 内部机制
 
-**解析树根。** Host 用 `ctx.agents.get(sessionId)` 取根；取不到就是 `stop-all/not-found`，**绝不**再往下走。不是子代理的会话自己就是根；否则问 `subagents.rootOf`。那个调用如果抛错，就沿 header 里的 `parentSession` 链在活着的父会话里往上走，能到达的最高祖先当根，并把 `partialTree` 置位（这里刻意不用会恢复会话的 `resolveAgent`）。
-
-**三遍执行。**
-
-1. 一个同步 tick 内：根 → 子代理 → 任务，每个目标各自 `try/catch`。只对真正在跑的目标发请求，所以在安静的树上再点一次会返回 `ok` 和一个空的 `requested`。
-2. 尽力而为的目录扫描（`subagents.listDescendants(rootId)`，≤2 秒），补上实时注册表看不见的：外部后端执行（`mode: 'external'`，没有本地 Session），以及只读活动查询仍报在跑的子代理。已结算的历史子代理跳过；这一遍只在树上有活动时跑，所以空闲的树永远不会凭空造出目标。
-3. 同一个活动查询再核验结果，把还没处理完的重新下发记进 `reissued`，只把补不回来的留在 `coverageGaps`（同时打 `stop-all: coverage-gap` 警告）。`schedule` 类条目永远忽略。
-
-**任务归属**按 `jobs.list(member)`，它会把有主的和无主的一起返回；无主的一律不碰，目标按 job id 去重，`includeJobs: false` 直接关掉整类。
-
-**为什么不用 `workspace/session-stop` 总线。** 那条路径会丢弃根的排队输入、删除定时任务、把任务终止记为「会话已归档」，跟停止语义全都冲突。只借用了它的只读活动查询。
-
-验收标准：每个被停成员恰好一条 `turn/end aborted/user`；队列为空时根不会自起新一轮；禁用或卸载插件后，原生停止和双击 Esc 完全恢复。
-
-**浏览器侧有个坑。** 命名空间是名为 `remote.stopAll` 的 Cordis 服务，而带点的服务只有注入过它的 Context 才能读：浏览器半在 `apply` 里挂贡献，然后在 `ctx.inject(['remote.stopAll'], scope => …)` 里绑 `scope.remote.stopAll`。如果从入口 context 直接伸手，会抛 `cannot get property "remote.stopAll" without inject`，而结果是**按钮静默不出现**。以后扩展这个插件记得这条。
+Host 用 `ctx.agents.get(sessionId)` 取根（取不到就 `stop-all/not-found`，绝不恢复会话）；不是子代理的会话自己就是根，否则问 `subagents.rootOf`，抛错时沿活着的 `parentSession` 链退到最高祖先并置 `partialTree`。范围一次算清，首轮在一个同步 tick 内按根 → 子代理 → 任务下发，每个目标独立 `try/catch`；随后只对范围内对象做可选目录兜底、并发上限 4 的活动查询和只读核验补发。没有使用会清队列、删计划、改任务终止记录的 `workspace/session-stop`。浏览器侧按钮、菜单和快捷键共用每会话状态仓库；结果按 Host 返回的计划同轮/同 owner 核对，新轮新任务视为别人的工作，不追。更多细节见 [docs/DETAIL.zh.md](docs/DETAIL.zh.md)。
 
 ### 配置
 
-写在补丁行的 `config` 里，插件重载即生效（不用重启 DSH）。
+写在插件注册行的 `config` 里，插件重载后生效；未知键和错误类型回退默认。
 
 | 键 | 默认 | 含义 |
 |---|---|---|
-| `includeJobs` | `true` | 同时杀掉树成员拥有的运行中 / 正在停止的任务 |
-| `catalogPass` | `true` | 跑那遍尽力而为的目录扫描 |
-| `autoReissue` | `true` | 同一轮还在跑时重新下发，最多两次 |
-| `settleTimeoutMs` | `8000` | 按钮持续观察静默多久 |
+| `includeJobs` | `true` | 是否允许终止成员名下的运行中/正在停止任务；`false` 时全链路永不 kill |
+| `displayMode` | `'smart'` | `'smart'` 有活动显示；`'team'` 还要求团队模式；`'always'` 始终显示、无活动灰显 |
+| `requireTeamMode` | 旧键 | 仅在没给有效 `displayMode` 时兼容：显式 `true` → `team`，`false` → `smart` |
+| `catalogPass` | `true` | 跑目录兜底 |
+| `autoReissue` | `true` | 观察期间同一项工作仍在跑时按原计划自动重发，最多 2 次 |
+| `settleTimeoutMs` | `8000` | 观察窗口；`0` 表示立即核验 |
 | `killReason` | `'stop-all'` | 合并进被终止任务终态详情的原因文本 |
-| `requireTeamMode` | `true` | 只在开了团队模式的树里渲染；设 `false` 放宽 |
 
 ## 更新日志
 
-- **0.1.2** — 只改发布规范：包名换成作用域包 `@xian-yu-zhao/dsh-stop-all`，GitHub 仓库与社区条目不变；按钮、槽位、快捷键、远程契约、停止流程都没动。详见 [`CHANGELOG.md`](CHANGELOG.md)。
-- **0.1.1** — 补丁：`retryOf` 现在真的会重新下发仍在跑的后台任务（job id 从来不进轮次表）；已结算或已消失的任务改为静默跳过，不再报成失败；启动时新增远程契约自检告警，dsh 升级改了契约会提示。详见 [`CHANGELOG.md`](CHANGELOG.md)。
+- **0.2.0** — 左键/快捷键整树停止，右键预览并选择 `tree`/`agents`/`jobs`/`branch`；按钮、菜单、快捷键共享锁与成功/部分失败/未能确认反馈，部分失败可按同范围重试；`includeJobs` 贯穿全链路；同 `requestId` 并发共享；`retryOf` 只认原计划同轮同 owner；活动查询并发 4、超时降级；新增 `displayMode`、`status.scopes`、`status.parents`、`descendants[].parentId`、`jobs[].owner`、`plan`。详见 [`CHANGELOG.md`](CHANGELOG.md)。
+- **0.1.2** — 只改发布规范：包名换成作用域包 `@xian-yu-zhao/dsh-stop-all`，按钮、槽位、快捷键、远程契约、停止流程都没动。详见 [`CHANGELOG.md`](CHANGELOG.md)。
+- **0.1.1** — 补丁：`retryOf` 真正补杀仍在跑的后台任务；已消失/已结算任务静默跳过；启动新增远程契约自检告警。详见 [`CHANGELOG.md`](CHANGELOG.md)。
 - **0.1.0** — 首个版本：整树停止按钮、`stopAll` 远程 API、覆盖面核验、可配置的团队模式闸门。详见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ## 许可

@@ -12,7 +12,7 @@
 #           autoReissue: true        # re-issue while the same turn is still running (max 2)
 #           settleTimeoutMs: 8000    # how long the button keeps watching for quiescence
 #           killReason: 'stop-all'   # reason merged into a killed job's terminal detail
-#           requireTeamMode: true    # only show the button in team-enabled conversations
+#           displayMode: smart       # smart | team | always; overrides legacy requireTeamMode
 - insert:
     - id: stop-all
       name: '@xian-yu-zhao/dsh-stop-all'

@@ -159,14 +159,22 @@ assert.equal(status.active, true)
 assert.equal(status.teamMode, true)
 assert.equal(status.visible, true)
 assert.equal(status.partialTree, false)
+assert.equal(status.scopes, true, '0.2.0 publishes its scope capability')
 assert.equal(status.root.turn, 7)
 assert.deepEqual(status.descendants.map(row => row.id).sort(), [CHILD_A, CHILD_B, GRAND].sort())
 assert.equal(status.descendants.find(row => row.id === CHILD_A).turn, 3)
+assert.equal(status.descendants.find(row => row.id === CHILD_A).parentId, ROOT)
+assert.equal(status.descendants.find(row => row.id === CHILD_B).parentId, ROOT)
+assert.equal(status.descendants.find(row => row.id === GRAND).parentId, CHILD_A)
 assert.ok(status.jobs.some(row => row.id === 'job-a' && row.status === 'stopping'))
+assert.equal(status.jobs.find(row => row.id === 'job-a').owner, CHILD_A)
+assert.equal(status.jobs.find(row => row.id === 'job-root').owner, ROOT)
 assert.ok(!status.jobs.some(row => row.id === 'job-stranger'), 'foreign job excluded')
 assert.ok(!status.jobs.some(row => row.id === 'job-unowned'), 'unowned job excluded')
 assert.equal(status.config.settleTimeoutMs, 8000)
 assert.equal(status.config.autoReissue, true)
+assert.equal(status.config.includeJobs, true)
+assert.equal(status.config.displayMode, 'smart')
 
 const subagentPage = svc.status({ sessionId: CHILD_A })
 assert.equal(subagentPage.rootId, ROOT)
@@ -176,7 +184,7 @@ assert.equal(subagentPage.partialTree, false, 'an authoritative rootOf answer is
 services.set('agentTeams', { isEnabled: () => false })
 const gateOff = svc.status({ sessionId: ROOT })
 assert.equal(gateOff.teamMode, false)
-assert.equal(gateOff.visible, false, 'requireTeamMode hides the button')
+assert.equal(gateOff.visible, true, 'the default smart mode keeps the button visible while work exists')
 services.set('agentTeams', { isEnabled: () => true })
 
 assert.throws(() => svc.status({ sessionId: 'session-missing' }), error => error.code === 'stop-all/not-found')
@@ -188,6 +196,23 @@ assert.equal(result.ok, true)
 assert.equal(result.rootId, ROOT)
 assert.equal(result.killedJobs, 2)
 assert.equal(result.partialTree, false)
+assert.ok(Array.isArray(result.plan), 'stop returns the executed plan')
+assert.deepEqual(
+  result.plan.find(row => row.kind === 'turn' && row.id === ROOT),
+  { id: ROOT, kind: 'turn', turn: 7 },
+)
+assert.deepEqual(
+  result.plan.find(row => row.kind === 'subagent' && row.id === CHILD_A),
+  { id: CHILD_A, kind: 'subagent', turn: 3 },
+)
+assert.deepEqual(
+  result.plan.find(row => row.kind === 'job' && row.id === 'job-root'),
+  { id: 'job-root', kind: 'job', owner: ROOT },
+)
+assert.deepEqual(
+  result.plan.filter(row => row.kind === 'subagent').map(row => row.id).sort(),
+  [CHILD_A, CHILD_B, GRAND, 'external-child', 'late-child'].sort(),
+)
 
 const rootCancel = calls.filter(call => call.kind === 'cancel' && call.id === ROOT)
 assert.equal(rootCancel.length, 1, 'the root is cancelled exactly once')
@@ -214,6 +239,16 @@ await assert.rejects(
   error => error.code === 'gateway/bad-request',
 )
 await assert.rejects(
+  () => svc.stop({ sessionId: ROOT, requestId: 'req-00000001', scope: 'jobs' }),
+  error => error.code === 'gateway/bad-request',
+  'a cached requestId cannot be replayed under another scope',
+)
+assert.deepEqual(
+  await svc.stop({ sessionId: ROOT, requestId: 'req-00000001', scope: 'tree' }),
+  result,
+  'an explicit tree scope matches the cached default-tree request',
+)
+await assert.rejects(
   () => svc.stop({ sessionId: ROOT, requestId: 'short' }),
   error => error.code === 'gateway/bad-request',
 )
@@ -238,36 +273,39 @@ const retryAgent = makeAgent('session-retry', { id: 'session-retry' })
 retryAgent.cancel = function cancel(cause, options) { retried.push({ cause, options }); this.status = 'idle' }
 agents.set('session-retry', retryAgent)
 emit({ id: 'session-retry' }, { type: 'turn/start', data: { turn: 11 } })
-svc.cache.put('req-retry-0001', {
-  sessionId: 'session-retry',
-  result: { ok: true },
-  plan: [{ id: 'session-retry', kind: 'turn', label: 'session-retry', turn: 11 }],
-})
-const reissued = await svc.stop({ sessionId: 'session-retry', requestId: 'req-retry-0002', retryOf: 'req-retry-0001' })
-assert.equal(reissued.requested.length, 1)
+const firstRetryStop = await svc.stop({ sessionId: 'session-retry', requestId: 'req-retry-0001', scope: 'tree' })
+assert.deepEqual(firstRetryStop.plan, [{ id: 'session-retry', kind: 'turn', turn: 11 }])
 assert.equal(retried.length, 1)
+// The cancel was accepted but the agent has not settled yet: retrying the
+// same open turn must issue it again.
+retryAgent.status = 'running'
+const reissued = await svc.stop({ sessionId: 'session-retry', requestId: 'req-retry-0002', retryOf: 'req-retry-0001', scope: 'tree' })
+assert.equal(reissued.requested.length, 1)
+assert.equal(reissued.requested[0].kind, 'turn')
+assert.equal(retried.length, 2)
+assert.deepEqual(reissued.plan, [{ id: 'session-retry', kind: 'turn', turn: 11 }], 'the retry returns the plan it actually re-issued')
 emit({ id: 'session-retry' }, { type: 'turn/end', data: { turn: 11 } })
 emit({ id: 'session-retry' }, { type: 'turn/start', data: { turn: 12 } })
+retryAgent.status = 'running'
 retried.length = 0
-const newWork = await svc.stop({ sessionId: 'session-retry', requestId: 'req-retry-0003', retryOf: 'req-retry-0001' })
+const newWork = await svc.stop({ sessionId: 'session-retry', requestId: 'req-retry-0003', retryOf: 'req-retry-0001', scope: 'tree' })
 assert.deepEqual(newWork.requested, [], 'a new turn after the stop is not re-issued')
+assert.deepEqual(newWork.plan, [], 'a stale row is not part of the retry plan')
 assert.equal(retried.length, 0)
 
-/* ---- retryOf re-issues a job that is still running (0.1.1) ----------- */
-// A job id never enters the turn table, so the "same turn" check must not
-// filter job rows: before 0.1.1 every job row was skipped here.
+/* ---- retryOf re-issues a job that is still running ------------------- */
+// A job row carries its owner, not a turn: it is re-issued while the same
+// owner's job is still live and running/stopping.
 jobsByOwner.set(ROOT, [
   ...(jobsByOwner.get(ROOT) ?? []),
   { id: 'job-late', owner: ROOT, status: 'running', label: 'late job' },
 ])
-const jobPlan = row => ({
-  sessionId: ROOT,
-  result: { ok: true },
-  plan: [row],
-})
-svc.cache.put('req-job-first', jobPlan({ id: 'job-late', kind: 'job', label: 'late job', owner: ROOT, turn: undefined }))
+const jobFirst = await svc.stop({ sessionId: ROOT, requestId: 'req-job-first', scope: 'jobs' })
+assert.deepEqual(jobFirst.plan, [{ id: 'job-late', kind: 'job', owner: ROOT }])
+// The kill was accepted but the job is still reported as running.
+jobsByOwner.get(ROOT).find(row => row.id === 'job-late').status = 'running'
 const killsBeforeJobRetry = calls.filter(call => call.kind === 'kill').length
-const jobReissue = await svc.stop({ sessionId: ROOT, requestId: 'req-job-retry', retryOf: 'req-job-first' })
+const jobReissue = await svc.stop({ sessionId: ROOT, requestId: 'req-job-retry', retryOf: 'req-job-first', scope: 'jobs' })
 const jobRetryKills = calls.filter(call => call.kind === 'kill').slice(killsBeforeJobRetry)
 assert.deepEqual(jobRetryKills.map(call => call.id), ['job-late'], 'a still-running job is re-issued exactly once')
 assert.ok(jobRetryKills.every(call => call.reason === 'stop-all'))
@@ -277,27 +315,33 @@ assert.deepEqual(
   'the re-issued job is reported as requested',
 )
 assert.deepEqual(jobReissue.failed, [], 'a re-issued job is not reported as failed')
+assert.deepEqual(jobReissue.plan, [{ id: 'job-late', kind: 'job', owner: ROOT }])
 
-/* ---- retryOf leaves a settled job alone (0.1.1) --------------------- */
+/* ---- retryOf leaves a settled job alone ----------------------------- */
 // `job-late` is terminal now: neither requested nor failed, and no kill.
-svc.cache.put('req-job-settled', jobPlan({ id: 'job-late', kind: 'job', label: 'late job', owner: ROOT, turn: undefined }))
 const killsBeforeSettled = calls.filter(call => call.kind === 'kill').length
-const settledReissue = await svc.stop({ sessionId: ROOT, requestId: 'req-job-settled-run', retryOf: 'req-job-settled' })
+const settledReissue = await svc.stop({ sessionId: ROOT, requestId: 'req-job-settled-run', retryOf: 'req-job-first', scope: 'jobs' })
 assert.deepEqual(settledReissue.requested.filter(row => row.kind === 'job'), [], 'a settled job is not requested')
+assert.deepEqual(settledReissue.plan, [], 'a settled job is not in the retry plan')
 assert.equal(calls.filter(call => call.kind === 'kill').length, killsBeforeSettled, 'a settled job is not killed again')
 assert.deepEqual(settledReissue.failed, [], 'a settled job is not reported as failed')
 
-/* ---- a job that vanishes at kill time is neither failed nor requested */
+/* ---- a job that vanishes before the retry is silently skipped -------- */
 jobsByOwner.set(CHILD_A, [
   ...(jobsByOwner.get(CHILD_A) ?? []),
   { id: 'job-ghost', owner: CHILD_A, status: 'running', label: 'ghost job' },
 ])
-missingOnKill.add('job-ghost')
-svc.cache.put('req-job-ghost', jobPlan({ id: 'job-ghost', kind: 'job', label: 'ghost job', owner: CHILD_A, turn: undefined }))
-const ghostReissue = await svc.stop({ sessionId: ROOT, requestId: 'req-job-ghost-run', retryOf: 'req-job-ghost' })
+const ghostFirst = await svc.stop({ sessionId: ROOT, requestId: 'req-job-ghost', scope: 'jobs' })
+assert.ok(ghostFirst.plan.some(row => row.kind === 'job' && row.id === 'job-ghost' && row.owner === CHILD_A))
+// It is reported running again, then disappears from the registry.
+jobsByOwner.get(CHILD_A).find(row => row.id === 'job-ghost').status = 'running'
+jobsByOwner.set(CHILD_A, jobsByOwner.get(CHILD_A).filter(row => row.id !== 'job-ghost'))
+const ghostKillsBefore = calls.filter(call => call.kind === 'kill').length
+const ghostReissue = await svc.stop({ sessionId: ROOT, requestId: 'req-job-ghost-run', retryOf: 'req-job-ghost', scope: 'jobs' })
 assert.deepEqual(ghostReissue.requested.filter(row => row.kind === 'job'), [], 'a vanished job is not requested')
+assert.deepEqual(ghostReissue.plan, [], 'a vanished job is not in the retry plan')
 assert.deepEqual(ghostReissue.failed, [], 'a vanished job is not reported as failed')
-missingOnKill.delete('job-ghost')
+assert.equal(calls.filter(call => call.kind === 'kill').length, ghostKillsBefore, 'a vanished job is not killed')
 
 /* ---- startup contract self-check (0.1.1) --------------------------- */
 const MARKER_KEY = '@deepseek-ai/dsh-typert-protocol/remote-methods'

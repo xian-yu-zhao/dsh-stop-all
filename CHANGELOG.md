@@ -3,6 +3,21 @@
 All notable changes to `@xian-yu-zhao/dsh-stop-all` are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-24
+
+- Left click or use the optional shortcut to stop the tree. Open the context
+  menu to preview targets and choose the tree, agents, jobs or current branch.
+- The shortcut and button share progress and results. Track the original
+  root turn separately from button visibility; report incomplete stops.
+- Default to `displayMode: smart` outside team mode too. Use `team` for
+  the previous default or `always` to keep an idle control visible. Explicit
+  `requireTeamMode` still works unless `displayMode` is set.
+- Apply `includeJobs` and scope throughout the stop pipeline. Coalesce
+  concurrent identical requests. Automatic retries use only the original
+  plan and never turn a missing plan into a fresh tree-wide stop.
+- Bound the concurrency and duration of activity lookups. Preserve queued
+  input, schedules and resident agents as before.
+
 ## [0.1.2] — 2026-11-29
 
 Scoped package release. The npm package moves from the unscoped `dsh-stop-all` to

@@ -1,133 +1,133 @@
-# dsh-stop-all
+# @xian-yu-zhao/dsh-stop-all
 
-One click stops the whole conversation tree in DeepSeek Harness — the main turn, every running subagent at any depth, and the background jobs that tree's members own — with the native stop's exact semantics.
+**Left click stops the whole tree; right-click picks a scope.** One action stops the main conversation, every running subagent at any depth, and the background jobs owned by tree members — or only the subagents, only the jobs, or just the current branch. The root turn keeps the native stop semantics, and queued input stays put.
+
+After install, a button joins the right side of the composer toolbar (`conversation.input.right`, the native stop's group): its badge is the number of running subagents and background jobs, left click stops the whole tree, and right-click previews targets before choosing a scope.
+
+- Package `@xian-yu-zhao/dsh-stop-all` · Version: `0.2.0` · MIT · author xian-yu-zhao
+- Current development environment: DSH 0.3.0-rc.5 desktop; **0.2.0 has not been verified live**
 
 *[中文 README](https://github.com/xian-yu-zhao/dsh-stop-all/blob/main/README.md)*
 
-Package `@xian-yu-zhao/dsh-stop-all` · v0.1.2 · MIT · author xian-yu-zhao · built for DSH 44.11.5 (internal packages 0.3.0-rc.2)
+| Tool | Can do | Cannot do |
+|---|---|---|
+| Native stop button | Stop the current turn of the current conversation | Stop other subagents or member jobs; stop by scope |
+| dsh-stop-all | Whole tree / subagents only / jobs only / current branch; preview first, retry failures | Roll back tool side effects already performed; delete schedules or flush queued input |
 
 ## Why
 
-The native stop button stops the current turn of one conversation. Once the main conversation has delegated work, stopping it leaves its children running, and there is no single control that says "stop this whole tree". `dsh-stop-all` adds that control. It resolves the tree from the Host's authoritative live-agent registry — not from whatever the browser happens to have loaded — then issues the same primitive the native button uses for the root, the subagent runtime's user interrupt for children, and a job kill for background work.
+Native stop only handles the current turn of one conversation. Once the main conversation has delegated work, stopping it leaves subagents writing and background jobs running. Sometimes you only want to block the subagents, or only reel in the current branch, rather than stop the whole tree — and no control expresses those intentions.
+
+`dsh-stop-all` resolves the whole tree from the Host's live agent registry, then works out targets for the scope you chose: the root turn through native cancel, subagents through the subagent runtime's user interrupt, background jobs through `job kill`. It just widens "stop" from one layer to a whole tree and completes the operation with scopes, preview, feedback and retry; nothing else is changed.
 
 ## Install
 
-| Source | Status | How |
-|---|---|---|
-| Local checkout (`link:`) | Recommended | Register the link dependency and add the bundle name (below) |
-| npm registry (scoped) | Published | `plugin_manager install_bundle @xian-yu-zhao/dsh-stop-all` — scoped packages need `--access public` when publishing |
+Install and enable it through the plugin manager in DSH. **You do not need to edit the profile by hand** — the manager writes the dependency and bundle registration.
 
-Two registrations are required, both in the desktop profile manifest; the `insert` row comes only from this package's own `cordis.patch.yml`.
+| Source | How |
+|---|---|
+| npm (primary) | `plugin_manager install_bundle @xian-yu-zhao/dsh-stop-all` |
+| Local checkout (development) | `plugin_manager install_bundle link:D:\dsh-stop-all` |
 
-In `~/.dsh/profiles/desktop/package.json`:
+Once installed and enabled, a numbered stop button appears in the composer toolbar; right-click it to see the four scopes and a target preview. See [CONTRIBUTING.md](CONTRIBUTING.md) for the desktop walkthrough.
 
-```json
-{
-  "dependencies": {
-    "@xian-yu-zhao/dsh-stop-all": "link:D:/dsh-stop-all"
-  },
-  "dsh": {
-    "profile": {
-      "bundles": ["...existing entries...", "@xian-yu-zhao/dsh-stop-all"]
-    }
-  }
-}
-```
-
-- Do **not** add a `stop-all` row to the profile's `cordis.patch.yml`. The row already lives in this package's `cordis.patch.yml`, and a duplicate id is rejected by the loader: `entry <id> already exists in the target tree`.
-- The profile reads both changes on its next load.
-- npm: the unscoped `dsh-stop-all` (last `0.1.1`) is deprecated with `renamed to @xian-yu-zhao/dsh-stop-all — install that instead`; install the scoped name. The community listing resolves it from this repository's `package.json`, so following the entry above is enough.
+**Migration:** the old unscoped `dsh-stop-all` (last `0.1.1`) is deprecated; use the scoped package. The 0.1.x instructions asked for manual profile registration; that is no longer needed. If you manually added a `stop-all` row to the profile's `cordis.patch.yml` back then, remove that row when upgrading — this package's own patch already carries the same id, and the loader rejects a duplicate.
 
 ## Requirements
 
-- DSH 44.11.5 desktop profile (internal packages 0.3.0-rc.2). The Host half is a Cordis feature plugin (`name = 'stop-all'`, `inject = ['agents']`).
-- `subagents`, `jobs`, and `agentTeams` are optional Host services, read with `ctx.get()`; when one is missing the matching capability degrades instead of failing.
-- The Host half imports no `@deepseek-ai/*` package (the profile does not expose them to plugin runtime imports). The browser half uses only seed modules: `react`, `zod`, and `@deepseek-ai/dsh-client-ui-primitives`.
-- Only `engines.node` is declared. Do not add `engines.dsh`: DSH's version gate compares it with its package version (`0.3.0-rc.2`), so a range such as `>=44.11.5` makes the profile refuse to load.
-- **Targets DSH 44.11.5.** The Remote contract is hand-written, so a dsh upgrade can silently change it and leave the button inert. At startup the Host half compares its own `typertRemote` binding and prototype method marker with a builtin Remote service (`agentTeams`) and, when the shapes differ, logs `stop-all: 当前 dsh 版本的远程服务契约与插件预期不一致，按钮可能无法工作`. If that warning shows up after upgrading dsh, re-check the contract (Remote method marker key, marker `version`/`methods` shape, and the `typertRemote` fields) before relying on the button.
+- The current development environment is the DSH 0.3.0-rc.5 desktop app; 0.2.0 has not been verified live. The live baseline for 0.1.x was DSH 44.7.0, which is not a compatibility conclusion for 0.2.0.
+- The Host half is a Cordis feature plugin (`name = 'stop-all'`, `inject = ['agents']`). `subagents`, `jobs` and `agentTeams` are optional services read with `ctx.get()`; a missing one degrades its capability instead of failing the plugin.
+- The Host half imports no `@deepseek-ai/*` package; the browser half uses only the seed modules `react`, `zod` and `@deepseek-ai/dsh-client-ui-primitives`. Only `engines.node >= 20` is declared. **Do not add `engines.dsh`** — it compares DSH package versions, and an old product number would make the profile refuse to load.
+- The Remote contract is hand-written: the Host writes `typertRemote` and the prototype method marker itself. At startup it compares shapes with builtin `agentTeams`; a mismatch only logs a warning (`stop-all: 当前 dsh 版本的远程服务契约与插件预期不一致，按钮可能无法工作`), and a matching shape is not live verification. After upgrading dsh, re-check the contract before relying on the button.
 
 ## Advantages
 
-| Advantage | What it buys you |
+| Capability | What it gives you |
 |---|---|
-| One action, whole tree | Root turn + every running subagent at any depth + tree members' jobs, requested in a single synchronous tick |
-| Native stop semantics | The root gets the exact `cancel({kind:'user'}, {keepInbox:true})` call; queued input resumes as after the native button |
+| One action, any scope | Left click or shortcut stops the whole tree; right-click previews counts and members, then picks `tree` / `agents` / `jobs` / `branch` |
+| Native stop semantics | The root gets the exact `cancel({ kind: 'user' }, { keepInbox: true })`; jobs are killed with reason `stop-all`, not the archive path's "session archived" |
+| Shared lock, one feedback | Button, menu and shortcut share one per-session store: no re-entry while in progress; success ✓, partial failure `!` and unconfirmed `?` all show on the button |
+| Verifiable and retryable | Failed items and verification notes stay visible; retry keeps the scope and the Host re-issues only original-plan rows still on the same turn/owner; expired, cross-session or cross-scope references are rejected rather than silently becoming a fresh tree-wide stop |
+| Hard limits and concurrency | `includeJobs: false` never kills; concurrent calls with the same `requestId` share one execution; activity lookups cap at 4 concurrent with a 2 s timeout and degrade |
 | Nothing extra destroyed | No queue flush, no schedule deletion, no subagent disposal, no slot release, no tree sealing, no archive |
-| Truthful job termination | Jobs are killed with reason `stop-all`, not the archive path's "session archived" |
-| Coverage verification | A best-effort catalog pass plus a read-only activity check re-issue anything missed, and warn on gaps |
-| Idempotent remote API | `requestId` replay returns the cached result, so network retries are safe |
-| Pure increment | No built-in package or other plugin is modified; disabling or uninstalling rolls back completely |
+| Coverage and rollback | Best-effort catalog fallback + read-only activity verification re-issue missed targets and report gaps; pure increment, disabling or uninstalling restores native stop and double-Esc |
 
-## Use cases
+## When to use
 
-- Two subagents are still writing while the root is thinking — one click stops all three; the message queued behind them resumes as usual.
-- The native stop already ended the root but the children keep going — the badge shows the remaining count, and one click finishes them.
-- A tree member left a long background job running — it is killed with reason `stop-all`; an unrelated session's job is untouched.
-- You are on a subagent's own page and want the whole tree down — the same button, with a tooltip saying it stops the whole tree.
-- Scheduled tasks and queued input must survive — they do; only turns and jobs are stopped.
+- The main conversation is still thinking while several subagents write — left click or the shortcut stops the whole tree once; queued messages resume as usual.
+- You only want to block runaway subagents and let the main conversation keep thinking — right-click → **Subagents only**.
+- A subagent's long-running job holds resources while its turn can stay — right-click → **Background jobs only**.
+- You are on a subagent's page and only want to end that branch — right-click → **Current branch** (current and its descendants plus their jobs); for the whole tree still use left click or choose Whole tree.
+- A target did not stop, or verification was incomplete — the button shows `!` / `?`; left click retries the same scope, or right-click another scope.
 
-## Tools & Commands
+## Entry points and scopes
 
-There is no model-facing tool and no slash command: stopping is the user's decision. The surfaces are the toolbar button in `conversation.input.right` (same group as the native stop, icon + count badge, 600 ms click lock, no confirmation dialog, tooltip portalled to `document.body`) and one optional shortcut command.
+There is no model-facing tool and no slash command: **stopping is the user's decision**.
 
-| Command | Meaning |
+| Action | Behaviour |
 |---|---|
-| `stop-all` | Shortcut command registered with **no default key binding**; bind it yourself in the shortcut settings. Registration failure is only logged and never blocks the button. |
+| Left click | Normally stops the whole tree; when the button is already "not fully stopped / stop not confirmed", retries the last scope instead |
+| Right-click / `Shift+F10` / `ContextMenu` key | Opens the scope menu with counts and a target preview; choosing runs it immediately, with no second confirmation dialog |
+| Shortcut `stop-all` | Optional, **no default key binding** — bind it in shortcut settings; always stops the whole tree, shares the button's lock and feedback, and works even when the button is hidden; registration failure is only logged |
 
-Remote namespace `stopAll` (browser side `ctx.remote.stopAll`):
+The scope menu appears only when the Host reports `scopes: true` (so an older Host cannot mistake a non-tree scope for a tree stop). Each entry shows its target count and preview (at most 5 labels, then `+N`); empty scopes are disabled, and with `includeJobs: false` "Background jobs only" reads "Background jobs are disabled". Keyboard `↑`/`↓`/`Home`/`End` moves, `Enter` confirms, `Esc` cancels; an outside click, window blur or resize also closes it.
 
-| Method | Result |
+| scope | Stops | Leaves alone |
+|---|---|---|
+| `tree` (default) | Root turn + every running subagent at any depth + running/stopping jobs owned by the root or those members | Other trees, unowned jobs, schedules, queued input |
+| `agents` | Only running subagents, including external-backend children visible in the catalog | Root turn; all jobs |
+| `jobs` | Only running/stopping jobs owned by tree members | Root and subagents |
+| `branch` | Current page session and all its descendants + jobs owned by those sessions; issued from the root page it equals `tree` | Ancestors, sibling branches and their jobs |
+
+- Omitting `scope` or passing `null` means `tree`; any other value is rejected with `gateway/bad-request` before a single cancellation is issued.
+- **`includeJobs: false` is a hard gate**: no scope, automatic re-issue, explicit retry or verification re-issue ever kills a job. A `jobs`-scoped stop then returns a successful empty plan, and the menu disables the jobs entry.
+- Only running targets enter the plan; a root running alone still has `active: false`, because native stop is enough there.
+
+## Remote API
+
+Namespace `stopAll` (browser side `ctx.remote.stopAll`). Full fields, error details and the state machine are in the [deep mechanics](docs/DETAIL.md) ([中文](docs/DETAIL.zh.md)).
+
+| Method | Result / notes |
 |---|---|
-| `status({ sessionId })` | Read-only: `{ sessionId, rootId, isRootPage, root, descendants, jobs, active, teamMode, visible, partialTree, config }` (`config` carries `settleTimeoutMs` and `autoReissue` for the browser's watching loop) |
-| `stop({ sessionId, requestId, retryOf? })` | `{ ok, rootId, requested, failed, killedJobs, partialTree, coverageGaps, reissued, degraded }`; partial failure is a normal return value, not an exception. `reissued` lists targets the read-only verification caught and re-issued (normal — an interrupt is fire-and-return); only a gap the Host could not re-issue stays in `coverageGaps`. |
+| `status({ sessionId })` | Read-only: `{ sessionId, rootId, isRootPage, parents, root, descendants, jobs, active, teamMode, scopes: true, visible, partialTree, config }`. `parents[]` rows are `{ id, parentId }` for every live member (idle included, root excluded), used for branch-preview lineage; `descendants[]` rows are `{ id, label, turn, parentId }`; `jobs[]` rows are `{ id, owner, label, status }`; `config` carries `settleTimeoutMs`, `autoReissue`, `includeJobs`, `displayMode` |
+| `stop({ sessionId, requestId, scope?, retryOf? })` | Returns `{ ok, rootId, requested, failed, plan, killedJobs, partialTree, coverageGaps, reissued, degraded }`; `ok` only means no explicit failure — `coverageGaps`/`degraded` may coexist, and the UI keeps verifying |
 
-`requestId` is cached in memory (200 entries, 60 s). Replaying the same id returns the cached result; `retryOf` re-issues only planned targets whose turn id is unchanged. Errors: `stop-all/not-found`, `gateway/bad-request` (empty/invalid `requestId`, or the same id paired with a different `sessionId`), `gateway/cancelled`. A missing Host capability skips its category and is named in `degraded`.
+`plan` contains only the rows successfully requested in this call: `turn` / `subagent` are `{ id, kind, turn }` (turn may be `null`), `job` is `{ id, kind, owner }`; a retry's `plan` holds only what that retry re-issued.
 
-## Boundaries & limitations
+`requestId` matches `^[A-Za-z0-9][A-Za-z0-9_-]{7,80}$`. Concurrent calls with the same id share the same Promise and one execution; completed results are cached (200 entries / 60 s) and a same-origin replay returns the cached result. Reusing an id with another session or scope is `gateway/bad-request`. `retryOf` must point to a cached original with the same session, same scope and a `plan`; missing/expired/still-in-progress originals, malformed ids, other sessions/scopes or a missing plan are all rejected as `gateway/bad-request` and **never fall back to a fresh tree-wide stop**. The Host's cached retry plan keeps, besides the successful public plan, targets whose first dispatch failed but whose identity was already known (`turn`/`subagent` with an integer turn, `job` with its owner), so a target that was never dispatched can still be retried in the same scope; the public `plan` still lists successful rows only. A valid retry considers original-plan rows only: turn/subagent rows must still be the same numeric turn and running; jobs must have the same id, same owner and still be `running`/`stopping`. Stale rows are skipped silently, new turns and new jobs are untouched, and no catalog or activity pass runs. Error codes: `stop-all/not-found`, `gateway/bad-request`, `gateway/cancelled`.
 
-| Does | Deliberately does not |
-|---|---|
-| Stop the root turn with `cancel({kind:'user'}, {keepInbox:true})` | Discard queued input |
-| Interrupt every running subagent, any depth | Dispose subagents or release their slots |
-| Kill running/stopping jobs owned by tree members | Touch unowned jobs, other trees, or OS processes |
-| Leave exactly one `turn/end → aborted/user` per stopped member | Write any plugin-specific session event |
-| Keep schedules, queued input, resident subagents, team-janitor state untouched | Delete schedules, archive sessions, seal the tree, dispatch `workspace/session-stop`, call `drainDescendants` |
+## Boundaries and limitations
 
-- **Irreversible:** interruption cannot be undone. Tool side effects already performed (files written, commands run) are not rolled back — the same as the native stop.
-- **Team-mode gate (known tradeoff):** with the default `requireTeamMode: true`, the button renders only when the tree's team mode is on (`agentTeams.isEnabled(root)`, stored per root session, off by default). With team mode off it does not render at all — no placeholder — and the native stop behaves exactly as before install. A plain `subagent` call does not require team mode, so in two cases the button stays hidden while children run: (a) team mode was never enabled but subagents were spawned, (b) team mode was switched off mid-run. Then native stop stops only the main turn. This is intentional per the requirement, not a defect; set `requireTeamMode: false` to widen it, no code change needed.
-- **Second condition:** the tree must also have activity besides the root (a running subagent, or a running/stopping job). A root running alone shows no button — native stop is enough.
-- No button on archived or removed sessions, and none for sessions outside the tree.
-- **The root conversation may speak again right after a stop — by design of DSH, not this plugin.** When a stopped subagent settles, the subagent runtime delivers a `subagent-settled` notice into the parent session as an inbox message (`role: "user"`, `source.kind: "subagent-settled"`, `form: "notice"`, `stopReason: "aborted"`). If the parent is idle at that moment, that non-empty inbox starts a new turn in the parent, so the main conversation appears to resume on its own. Observed log evidence from a real click: `turn/end turn=7 completed` → `agent/inbox/spliced {target: "next-turn", source.kind: "subagent-settled"}` → `turn/start turn=8`. The plugin only cancels, interrupts and kills; it posts no message and cannot intercept runtime notices, so this wake-up is not caused by (and cannot be suppressed from) the plugin. It also does not violate the "no auto-start on an empty queue" rule: the inbox was genuinely non-empty. Keep it in mind when reading transcripts: the extra turn is the runtime reporting that a stopped child settled.
+- **Interruption is irreversible**: tool side effects already performed (files written, commands run) are not rolled back, same as native stop.
+- **Display modes**: the default `displayMode: 'smart'` shows the button when subagents or jobs are active and no longer requires team mode; `team` is the 0.1.x default (it also requires the root's team mode); `always` always shows it, greyed and disabled when there is no subagent/job activity (`active === false`, including a root running alone). In `smart`/`team`, a root running alone shows no button; archived/removed or out-of-tree sessions show none. `stop` itself never looks at team mode. An explicit `requireTeamMode: true/false` is mapped to `team`/`smart` only when no valid `displayMode` is supplied; `displayMode` wins when both are present.
+- **`ok` does not mean everything stopped cleanly**: activity lookups cap at 4 concurrent with a hard 2 s timeout per call; any timed-out lookup records `activity-timeout`, and any attempted set that was not fully verified (`verified < attempted`) also records `coverage-unverified`; a failed catalog records `catalog-unverified`, missing services record `*-unavailable`, and degraded root resolution sets `partialTree`. The UI labels verification gaps, degradation or an incomparable turn as "Not fully stopped / Stop not confirmed" and keeps retry available instead of claiming success; `failed` rows or the same turn/owner still running show as `!` partial. Retry honours only the original plan; auto re-issue runs at most twice and manual retry keeps the scope.
+- **The root may speak again after a stop — DSH runtime behaviour**: when a stopped subagent settles, the runtime splices a `subagent-settled` inbox notice into the parent; if the parent is idle, that non-empty message starts a new turn (observed log `turn/end` → `agent/inbox/spliced {source.kind:"subagent-settled"}` → `turn/start`). The plugin only cancels, interrupts and kills; it posts no message and has no channel to intercept runtime notices. It does not violate "no auto-start on an empty queue" — the inbox genuinely had that notice. See the deep mechanics.
+- The button only stops the scope the Host can see: when a parent is gone, `subagents` is missing, or the catalog/activity service is unreachable, coverage may be incomplete; `partialTree`/`degraded` say so instead of pretending it is complete.
 
 ## Deep mechanics
 
-The Host resolves the root as `ctx.agents.get(sessionId)`; a miss is `stop-all/not-found` and is **never** resumed. A non-subagent session is its own root; otherwise `subagents.rootOf` answers. If that throws, the header's `parentSession` chain is walked through live parents only, the highest reachable ancestor becomes the root, and `partialTree` is set (the resuming `resolveAgent` is deliberately not used).
-
-Execution runs in three passes: ① in one synchronous tick, root → subagents → jobs, each target in its own `try/catch` — only targets that are actually running are requested, so a re-click on a quiet tree returns `ok` with an empty `requested`; ② the best-effort catalog pass (`subagents.listDescendants(rootId)`, ≤2 s) covers what the live registry cannot see: external backend executions (`mode: 'external'`, no local Session) plus any child the read-only activity query still reports as running — settled historical children are skipped, and the pass only runs while the tree has activity, so an idle tree never fabricates targets; ③ the same activity query then verifies the outcome, re-issuing anything still unhandled as `reissued` and keeping only unrecoverable leftovers in `coverageGaps` (`stop-all: coverage-gap` warning); `schedule` items are always ignored.
-
-Job ownership follows `jobs.list(member)`, which returns both owned and owner-less jobs; owner-less jobs are never touched, targets are deduplicated by job id, and `includeJobs: false` turns the whole category off.
-
-The `workspace/session-stop` bus is **not** the mechanism: it discards the root's queued input, deletes scheduled tasks, and records job termination as "session archived", all of which conflict with stop semantics. Only its read-only activity query is borrowed. Acceptance: every stopped member gets exactly one `turn/end aborted/user`; the root does not auto-start a new turn when its queue is empty; disabling or uninstalling the plugin restores the native stop and double-Esc untouched.
-
-Browser side, the namespace is a Cordis service named `remote.stopAll`, and a dotted service is readable only from a Context that injected it: the browser half mounts the contribution in `apply` and then binds `scope.remote.stopAll` inside `ctx.inject(['remote.stopAll'], scope => …)`. Reaching through the entry context instead throws `cannot get property "remote.stopAll" without inject`, which silently hides the button — the trap worth remembering when extending this plugin.
+The Host resolves the root with `ctx.agents.get(sessionId)` (a miss is `stop-all/not-found`; it never resumes the session). A non-subagent session is its own root; otherwise it asks `subagents.rootOf`, and when that throws it walks live `parentSession` links to the highest reachable ancestor and sets `partialTree`. Scopes are computed once; the first pass runs in one synchronous tick as root → subagents → jobs, each target in its own `try/catch`. Optional catalog fallback, activity lookups capped at 4 concurrent, and read-only verification re-issues then apply only to in-scope objects. It does not use `workspace/session-stop`, which would flush queues, delete schedules and rewrite job termination reasons. The browser shares one per-session store across button, menu and shortcut; outcomes are reconciled against Host-returned plans by same turn / same owner, and new turns or new jobs count as someone else's work and are not chased. More detail: [docs/DETAIL.md](docs/DETAIL.md).
 
 ### Configuration
 
-Set in the patch row's `config`; applied when the plugin reloads (no DSH restart).
+Set in the plugin row's `config`; applied when the plugin reloads. Unknown keys or wrong types fall back to defaults.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `includeJobs` | `true` | Also kill running/stopping jobs owned by tree members |
-| `catalogPass` | `true` | Run the best-effort catalog pass |
-| `autoReissue` | `true` | Re-issue while the same turn still runs, at most twice |
-| `settleTimeoutMs` | `8000` | How long the button keeps watching for quiescence |
-| `killReason` | `'stop-all'` | Reason text merged into a killed job's terminal detail |
-| `requireTeamMode` | `true` | Render only in team-enabled trees; `false` widens it |
+| `includeJobs` | `true` | Whether jobs owned by members may be killed; `false` never kills through the whole pipeline |
+| `displayMode` | `'smart'` | `'smart'` shows with activity; `'team'` also requires team mode; `'always'` always shows, greyed when idle |
+| `requireTeamMode` | legacy | Only honoured without a valid `displayMode`: explicit `true` → `team`, `false` → `smart` |
+| `catalogPass` | `true` | Run the catalog fallback |
+| `autoReissue` | `true` | During the watch, auto re-issue the original plan while the same work is still running, at most twice |
+| `settleTimeoutMs` | `8000` | Watch window; `0` verifies immediately |
+| `killReason` | `'stop-all'` | Reason merged into a killed job's terminal detail |
 
 ## Changelog
 
-- **0.1.1** — Patch: `retryOf` now really re-issues still-running background jobs (a job id never enters the turn table); jobs that settled or vanished are skipped silently instead of being reported as failures; startup contract self-check warns when a dsh upgrade changes the Remote service contract. Details in [`CHANGELOG.md`](CHANGELOG.md).
-- **0.1.0** — First release: tree-wide stop button, `stopAll` remote API, coverage verification, configurable team-mode gate. Details in [`CHANGELOG.md`](CHANGELOG.md).
+- **0.2.0** — Left click / shortcut whole-tree stop, right-click preview and choice of `tree`/`agents`/`jobs`/`branch`; button, menu and shortcut share the lock and success/partial/unconfirmed feedback, partial failures retry within the same scope; `includeJobs` enforced through the whole pipeline; concurrent same-`requestId` sharing; `retryOf` restricted to the original plan's same turn and owner; activity lookups capped at 4 with timeout degradation; adds `displayMode`, `status.scopes`, `status.parents`, `descendants[].parentId`, `jobs[].owner`, `plan`. Details in [`CHANGELOG.md`](CHANGELOG.md).
+- **0.1.2** — Release-hygiene only: the package moves to the scoped name `@xian-yu-zhao/dsh-stop-all`; button, slot, shortcut, Remote contract and stop pipeline unchanged. Details in [`CHANGELOG.md`](CHANGELOG.md).
+- **0.1.1** — Patch: `retryOf` really re-issues still-running background jobs; vanished/settled jobs are skipped silently; startup adds a Remote-contract self-check warning. Details in [`CHANGELOG.md`](CHANGELOG.md).
+- **0.1.0** — First release: whole-tree stop button, `stopAll` Remote API, coverage verification, configurable team-mode gate. Details in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License
 
